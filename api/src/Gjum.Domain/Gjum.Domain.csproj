@@ -1,0 +1,6 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared settings (target framework, nullable, warnings as errors) come from api/Directory.Build.props.
+       This project must stay free of package and project references; Gjum.Domain.Tests enforces it. -->
+
+</Project>
