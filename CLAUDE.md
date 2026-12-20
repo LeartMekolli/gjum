@@ -4,7 +4,7 @@ Sleep and stress tracker: an evening log plus a morning check-in, and the app fi
 Portfolio project for full-stack .NET roles. Code quality and clear decisions matter more than speed.
 
 ## Repo layout (monorepo)
-- `api/`: .NET 10 backend (vertical slices + dependency-free `Domain` project)
+- `api/`: .NET 11 backend (vertical slices + dependency-free `Domain` project)
 - `mobile/`: Expo (React Native) app
 - One CI pipeline builds and tests both
 
@@ -26,6 +26,7 @@ Portfolio project for full-stack .NET roles. Code quality and clear decisions ma
 - Agents change files only with Edit and Write, so the user sees every diff. Bash is for reading, searching and checks that change nothing: `dotnet build`, `dotnet test`, `npx tsc --noEmit`, `npm test`, `npm run lint|test|typecheck`.
 - Everything else is the user's to run: installs (`dotnet add package`, `npm install`), scaffolding (`dotnet new`, `npx create-expo-app`), migrations (`dotnet ef`), codegen, `expo`/`eas`, docker and git writes. Write the exact command, stop, and wait for the output. This applies inside plans and specs too. A hook enforces it (`.claude/hooks/guard-bash.sh`).
 - C#: nullable reference types on. TypeScript: strict mode.
+- Engineering choices are justified by what Gjum needs (correctness, simplicity, maintainability), never by how they'd look in an interview or portfolio. Nothing goes in before the app needs it.
 
 ## Learning section
 

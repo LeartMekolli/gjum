@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gjum.Api/Gjum.Api.csproj" />
+    <Project Path="src/Gjum.AppHost/Gjum.AppHost.csproj" />
+    <Project Path="src/Gjum.Domain/Gjum.Domain.csproj" />
+    <Project Path="src/Gjum.ServiceDefaults/Gjum.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gjum.Api.Tests/Gjum.Api.Tests.csproj" />
+    <Project Path="tests/Gjum.Domain.Tests/Gjum.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

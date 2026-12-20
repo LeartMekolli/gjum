@@ -1,0 +1,20 @@
+# Conductor scratch space and secrets
+.context/
+.env*
+
+# .NET build output
+bin/
+obj/
+TestResults/
+*.user
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

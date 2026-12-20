@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or PR cancels the run still going for the old one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - run: dotnet restore api/Gjum.slnx
+
+      # The build also rewrites api/openapi/gjum.json from the code.
+      - run: dotnet build api/Gjum.slnx --no-restore
+
+      # Integration tests start Postgres with Testcontainers; ubuntu-latest has Docker.
+      - run: dotnet test --solution api/Gjum.slnx --no-build
+
+      - name: OpenAPI spec is up to date
+        run: git diff --exit-code api/openapi/gjum.json
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - run: npm ci
+
+      # The committed client types must match the committed spec.
+      - run: npm run generate:api
+      - name: Generated API types are up to date
+        run: git diff --exit-code src/api/schema.d.ts
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
