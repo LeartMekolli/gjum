@@ -15,4 +15,8 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Gjum.ServiceDefaults\Gjum.ServiceDefaults.csproj" />
+  </ItemGroup>
+
 </Project>
