@@ -2,8 +2,11 @@
 
 Sleep and stress tracker: an evening log plus a morning check-in, and the app finds what's costing you sleep. "Gjumi" is Albanian for "sleep".
 
+**Live demo:** https://leartmekolli.github.io/gjum/ (the first load after a quiet spell takes a few seconds while the API wakes up)
+
 - `api/`: .NET 11 backend (ASP.NET Core, PostgreSQL, .NET Aspire)
 - `mobile/`: Expo (React Native) app
+- `infra/`: Azure resources in Bicep
 
 ## Run locally
 
@@ -53,3 +56,14 @@ cd mobile && npm run generate:api
 ```
 
 CI fails if either file is out of date.
+
+## Deploy
+
+Every merge to `master` deploys by itself once CI's checks pass (`.github/workflows/ci.yml`):
+
+- **API:** image pushed to `ghcr.io/leartmekolli/gjum-api`, then `infra/main.bicep` updates the Container App in Azure (resource group `gjum`, Germany West Central). The database is Neon's free Postgres.
+- **Web:** the Expo web build is published to GitHub Pages.
+
+Everything runs on free plans; see `docs/specs/2026-12-21-azure-deploy-design.md` for why each one.
+
+**Roll back:** open an earlier green run of the CI workflow on `master` and re-run its `deploy-api` and `deploy-web` jobs.
