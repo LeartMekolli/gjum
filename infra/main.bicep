@@ -16,7 +16,7 @@ param webOrigin string
 
 param location string = resourceGroup().location
 
-resource environment 'Microsoft.App/managedEnvironments@2025-07-01' = {
+resource containerEnv 'Microsoft.App/managedEnvironments@2025-07-01' = {
   name: 'gjum-env'
   location: location
   properties: {
@@ -30,7 +30,7 @@ resource api 'Microsoft.App/containerApps@2025-07-01' = {
   name: 'gjum-api'
   location: location
   properties: {
-    managedEnvironmentId: environment.id
+    managedEnvironmentId: containerEnv.id
     configuration: {
       ingress: {
         external: true
