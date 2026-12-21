@@ -8,10 +8,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch or PR cancels the run still going for the old one.
+# A newer push to the same PR cancels the run still going for the old one. Runs on master are never
+# cancelled: one may be deploying, and cutting off a half-applied Bicep deploy leaves Azure in between.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   api:
@@ -58,3 +59,118 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Compiles the Bicep without deploying: catches syntax and type errors on every PR.
+      # ubuntu-latest has the Azure CLI; no Azure login needed.
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+
+  # Deploys run only for pushes to master, after every check above has passed.
+  deploy-api:
+    needs: [api, mobile, infra]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: write # push the image to ghcr.io
+      id-token: write # OIDC login to Azure, no stored password
+    # One deploy at a time; a newer one waits instead of cutting this one off.
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
+    outputs:
+      api-url: ${{ steps.bicep.outputs.api-url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The .NET SDK builds and pushes the image itself; no Dockerfile.
+      - name: Publish API image
+        run: >
+          dotnet publish api/src/Gjum.Api -c Release -t:PublishContainer
+          -p:ContainerRegistry=ghcr.io
+          -p:ContainerRepository=leartmekolli/gjum-api
+          -p:ContainerImageTag=${{ github.sha }}
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Apply Bicep
+        id: bicep
+        env:
+          NEON_CONNECTION_STRING: ${{ secrets.NEON_CONNECTION_STRING }}
+        run: |
+          api_url=$(az deployment group create \
+            --resource-group gjum \
+            --template-file infra/main.bicep \
+            --parameters image=ghcr.io/leartmekolli/gjum-api:${{ github.sha }} \
+                         webOrigin=https://leartmekolli.github.io \
+                         neonConnectionString="$NEON_CONNECTION_STRING" \
+            --query properties.outputs.apiUrl.value -o tsv)
+          echo "api-url=$api_url" >> "$GITHUB_OUTPUT"
+
+      # One request, no retries. After idle it waits for the container to start and Neon to wake,
+      # which takes tens of seconds, hence the long timeout.
+      - name: Smoke test /health
+        run: curl --fail --silent --show-error --max-time 120 "${{ steps.bicep.outputs.api-url }}/health"
+
+  deploy-web:
+    needs: deploy-api
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # Its own group: sharing deploy-api's would let a newer run's waiting deploy-api cancel this
+    # run's waiting deploy-web (GitHub keeps only one pending job per group).
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - run: npm ci
+
+      # GitHub Pages serves the repo under /gjum; the app calls the API just deployed.
+      - run: npx expo export --platform web
+        env:
+          EXPO_BASE_URL: /gjum
+          EXPO_PUBLIC_API_URL: ${{ needs.deploy-api.outputs.api-url }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: mobile/dist
+
+      # Artifact deploys skip Jekyll, so Expo's _expo/ folder is served as is.
+      - id: deploy
+        uses: actions/deploy-pages@v4
