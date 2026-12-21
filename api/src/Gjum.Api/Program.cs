@@ -15,19 +15,22 @@ if (Assembly.GetEntryAssembly()?.GetName().Name != "GetDocument.Insider")
     builder.AddNpgsqlDataSource("gjum");
 }
 
-const string ExpoWebDev = "ExpoWebDev";
-builder.Services.AddCors(options => options.AddPolicy(ExpoWebDev, policy => policy
-    .WithOrigins("http://localhost:8081")
+// The web app is served from another origin than the API, so the browser needs CORS. Deployed origins
+// (the GitHub Pages site) come from configuration; the Expo web dev server is added in Development only.
+string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (builder.Environment.IsDevelopment())
+{
+    allowedOrigins = [.. allowedOrigins, "http://localhost:8081"];
+}
+
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(allowedOrigins)
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    // The Expo web dev server runs on another port, so the browser needs CORS. Deployed builds decide later.
-    app.UseCors(ExpoWebDev);
-}
+app.UseCors();
 
 app.MapOpenApi();
 app.MapHealth();
