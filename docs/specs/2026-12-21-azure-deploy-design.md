@@ -98,8 +98,9 @@ pay-as-you-go (hard cap vs alerts only).
 
 - Location: the resource group's location, `germanywestcentral`. Neon project in AWS `eu-central-1`
   (Frankfurt), the nearest Neon region.
-- **Container Apps environment**, Consumption only, `appLogsConfiguration.destination: 'none'`
-  (no Log Analytics; live log stream in the portal still works).
+- **Container Apps environment**, Consumption only, no `appLogsConfiguration` at all (Azure rejects
+  the string `'none'`; leaving the setting out means no log destination). No Log Analytics; the live
+  log stream in the portal still works.
 - **Container App `api`**
   - Image `ghcr.io/leartmekolli/gjum-api:<sha>`, passed as a parameter.
   - External HTTPS ingress, target port 8080 (the .NET container default).

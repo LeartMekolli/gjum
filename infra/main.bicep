@@ -1,6 +1,6 @@
 // Gjum's Azure resources: the API as one Container App. Applied by CI on every merge to master.
 // What's deliberately not here, because it would cost money (docs/specs/2026-12-21-azure-deploy-design.md):
-// - Log Analytics: logs destination is 'none'; the portal's live log stream still works.
+// - Log Analytics: the environment has no log destination; the portal's live log stream still works.
 // - Azure Container Registry: the image comes from ghcr.io, public, so no pull credentials.
 // - Azure Database for PostgreSQL: the database is Neon's free plan, reached by connection string.
 
@@ -19,11 +19,9 @@ param location string = resourceGroup().location
 resource containerEnv 'Microsoft.App/managedEnvironments@2025-07-01' = {
   name: 'gjum-env'
   location: location
-  properties: {
-    appLogsConfiguration: {
-      destination: 'none'
-    }
-  }
+  // No appLogsConfiguration: leaving it out is how Azure means "no log destination".
+  // (The string 'none' is rejected.)
+  properties: {}
 }
 
 resource api 'Microsoft.App/containerApps@2025-07-01' = {
