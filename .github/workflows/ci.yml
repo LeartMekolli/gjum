@@ -58,3 +58,12 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Compiles the Bicep without deploying: catches syntax and type errors on every PR.
+      # ubuntu-latest has the Azure CLI; no Azure login needed.
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
